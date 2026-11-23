@@ -1,0 +1,4 @@
+# The image needs only the package's pin.
+*
+!package.json
+!package-lock.json

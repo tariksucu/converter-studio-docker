@@ -1,0 +1,19 @@
+{
+  "name": "converter-studio-docker",
+  "private": true,
+  "description": "The Docker image of the Converter Studio command line: the npm package converter-studio on Node.js. The image's version is the version of converter-studio below.",
+  "homepage": "https://converter.studio/developers",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tariksucu/converter-studio-docker.git"
+  },
+  "bugs": {
+    "url": "https://github.com/tariksucu/converter-studio-docker/issues",
+    "email": "support@converter.studio"
+  },
+  "license": "MIT",
+  "author": "Converter Studio <support@converter.studio> (https://converter.studio)",
+  "dependencies": {
+    "converter-studio": "1.0.0"
+  }
+}

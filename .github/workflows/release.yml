@@ -1,0 +1,145 @@
+# Builds the image for linux/amd64 and linux/arm64 and pushes it to Docker Hub
+# (docker.io/<DOCKERHUB_NAMESPACE>/<DOCKERHUB_REPOSITORY>) and to the GitHub Container Registry
+# (ghcr.io/<owner>/converter-studio), then updates the Docker Hub overview from README.md.
+#
+# ─── ONE-TIME SETUP ────────────────────────────────────────────────────────────
+#
+# Settings → Secrets and variables → Actions:
+#   Secrets:   DOCKERHUB_USERNAME  the Docker Hub user name
+#              DOCKERHUB_TOKEN     a Docker Hub personal access token with the permission
+#                                  "Read, Write, Delete" (the overview update needs it)
+#   Variables: DOCKERHUB_NAMESPACE   optional, default "converterstudio"
+#              DOCKERHUB_REPOSITORY  optional, default "file-converter"
+# GHCR needs no secret (GITHUB_TOKEN). Its package starts private: after the first release, open
+# the package's settings on GitHub and make it public.
+#
+# ─── TAGS ──────────────────────────────────────────────────────────────────────
+#
+# The image's version is the version of the npm package `converter-studio` it carries
+# (package.json). A git tag "X.Y.Z" (or "vX.Y.Z") that equals it pushes the image tags X.Y.Z,
+# X.Y, X and latest.
+#
+#   git tag 1.0.0 && git push origin 1.0.0
+#
+# To publish the same version again on a newer base image (a Node.js or Alpine fix): change
+# NODE_IMAGE in the Dockerfile on main, then Actions → Release → Run workflow (on main). The
+# version tags and latest then point to the new build.
+
+name: Release
+
+on:
+  push:
+    tags:
+      - '*.*.*'
+  workflow_dispatch:
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  DOCKERHUB_IMAGE: docker.io/${{ vars.DOCKERHUB_NAMESPACE || 'converterstudio' }}/${{ vars.DOCKERHUB_REPOSITORY || 'file-converter' }}
+  GHCR_IMAGE: ghcr.io/${{ github.repository_owner }}/converter-studio
+  SHORT_DESCRIPTION: 'Converter Studio file converter CLI: HEIC, RAW, video, audio, PDF, Office and e-books via the API'
+
+jobs:
+  release:
+    name: Build, push and update the overview
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      # Push to ghcr.io with GITHUB_TOKEN.
+      packages: write
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Version
+        id: version
+        run: |
+          version="$(sed -n 's/^ *"converter-studio": "\([^"]*\)".*/\1/p' package.json)"
+          case "$GITHUB_REF" in
+            refs/tags/*)
+              if [ "${GITHUB_REF_NAME#v}" != "$version" ]; then
+                echo "::error::Tag $GITHUB_REF_NAME, but package.json pins converter-studio $version"
+                exit 1
+              fi ;;
+            refs/heads/main) ;;
+            *)
+              echo "::error::Run this from a version tag or from main, not $GITHUB_REF"
+              exit 1 ;;
+          esac
+          echo "version=$version" >>"$GITHUB_OUTPUT"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Tags
+        id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: |
+            ${{ env.DOCKERHUB_IMAGE }}
+            ${{ env.GHCR_IMAGE }}
+          flavor: latest=false
+          tags: |
+            type=semver,pattern={{version}},value=${{ steps.version.outputs.version }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ steps.version.outputs.version }}
+            type=semver,pattern={{major}},value=${{ steps.version.outputs.version }}
+            type=raw,value=latest
+
+      # The Dockerfile holds the image's fixed labels; the build adds its version, commit and
+      # date. The index annotations are what GHCR shows for a multi-platform image.
+      - name: Build and push
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: |
+            org.opencontainers.image.version=${{ steps.version.outputs.version }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.created=${{ fromJSON(steps.meta.outputs.json).labels['org.opencontainers.image.created'] }}
+          annotations: |
+            index:org.opencontainers.image.title=Converter Studio CLI
+            index:org.opencontainers.image.description=${{ env.SHORT_DESCRIPTION }}
+            index:org.opencontainers.image.url=https://converter.studio
+            index:org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            index:org.opencontainers.image.licenses=MIT
+            index:org.opencontainers.image.version=${{ steps.version.outputs.version }}
+          provenance: mode=max
+          sbom: true
+
+      - name: Smoke tests on the pushed image
+        run: |
+          docker pull "$DOCKERHUB_IMAGE:${{ steps.version.outputs.version }}"
+          test/smoke.sh "$DOCKERHUB_IMAGE:${{ steps.version.outputs.version }}"
+
+      # The overview is this repository's README; relative links become links to GitHub.
+      - name: Update the Docker Hub overview and short description
+        uses: peter-evans/dockerhub-description@v5
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          repository: ${{ vars.DOCKERHUB_NAMESPACE || 'converterstudio' }}/${{ vars.DOCKERHUB_REPOSITORY || 'file-converter' }}
+          short-description: ${{ env.SHORT_DESCRIPTION }}
+          readme-filepath: ./README.md
+          enable-url-completion: true

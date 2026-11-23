@@ -1,0 +1,83 @@
+name: CI
+
+on:
+  pull_request:
+    paths-ignore:
+      - '**.md'
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - '**.md'
+
+# Cancel in-progress runs for the same branch/PR.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Hadolint, ShellCheck and Prettier
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Hadolint
+        uses: hadolint/hadolint-action@v3.5.0
+        with:
+          dockerfile: Dockerfile
+          failure-threshold: style
+
+      - name: ShellCheck
+        run: 'shellcheck test/*.sh'
+
+      - name: Prettier
+        run: 'npx --yes prettier@3.10.1 --check .'
+
+  multi-platform:
+    name: Build for amd64 and arm64 (not pushed)
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      # The same build as a release, without pushing. The arm64 image needs no emulation: npm
+      # runs on the runner's own platform and the final stage only copies.
+      - name: Build
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: false
+
+  test:
+    name: Smoke tests (${{ matrix.runner }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm]
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Build for this runner's platform
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          load: true
+          tags: converter-studio:ci
+
+      # Offline: no network in the container, no API key.
+      - name: Smoke tests
+        run: 'test/smoke.sh converter-studio:ci'
