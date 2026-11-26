@@ -43,7 +43,7 @@ permissions:
 env:
   DOCKERHUB_IMAGE: docker.io/${{ vars.DOCKERHUB_NAMESPACE || 'converterstudio' }}/${{ vars.DOCKERHUB_REPOSITORY || 'file-converter' }}
   GHCR_IMAGE: ghcr.io/${{ github.repository_owner }}/converter-studio
-  SHORT_DESCRIPTION: 'Converter Studio file converter CLI: HEIC, RAW, video, audio, PDF, Office and e-books via the API'
+  SHORT_DESCRIPTION: 'Converter Studio file converter CLI: uploads files to the hosted converter.studio API (API key)'
 
 jobs:
   release:

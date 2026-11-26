@@ -18,7 +18,7 @@ RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund --no-update-notifier
 FROM ${NODE_IMAGE}
 
 LABEL org.opencontainers.image.title="Converter Studio CLI" \
-      org.opencontainers.image.description="Convert HEIC, RAW, video, audio, PDF, Office documents and e-books from the command line with the Converter Studio API." \
+      org.opencontainers.image.description="A client for the hosted Converter Studio service: it uploads each file to converter.studio with your API key (network access needed) and downloads the result. HEIC, RAW, video, audio, PDF, Office documents and e-books." \
       org.opencontainers.image.url="https://converter.studio" \
       org.opencontainers.image.documentation="https://converter.studio/developers" \
       org.opencontainers.image.source="https://github.com/tariksucu/converter-studio-docker" \

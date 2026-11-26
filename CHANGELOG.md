@@ -6,6 +6,13 @@ command inside it, the npm package `converter-studio`
 ([its changelog](https://github.com/tariksucu/converter-studio-js/blob/main/CHANGELOG.md)); a
 version can be published again on a newer base image, and that is noted here.
 
+## Unreleased
+
+- The README's first lines, the `org.opencontainers.image.description` label and the Docker Hub
+  short description say that the image is a client for the hosted converter.studio service: it
+  needs network access and an API key, and each file is uploaded. The README points to the
+  desktop app for converting on your own computer. The command inside is unchanged.
+
 ## 1.0.0 - 2026-11-23
 
 The first release.

@@ -1,15 +1,21 @@
 # Converter Studio File Converter for Docker
 
-The official Docker image of the [Converter Studio](https://converter.studio) command line.
-Convert iPhone photos (HEIC), camera RAW photos, videos, audio, documents, spreadsheets,
-presentations, e-books, subtitles, fonts, data files and archives (67 formats) from a terminal, a
-script, a CI job or a server, with nothing to install but Docker or Podman.
+The official Docker image of the [Converter Studio](https://converter.studio) command line, a
+**client for the hosted converter.studio service**. The conversions run on Converter Studio's
+servers, not in the container, so the container needs **network access** and a Converter Studio
+**API key**: each file is **uploaded** to converter.studio, converted there, and the result is
+downloaded next to it. Every conversion uses your account's credits, the same as on the website;
+see [pricing](https://converter.studio/pricing).
 
-**The conversions run on Converter Studio's servers, not in the container.** Each file is
-uploaded to converter.studio, converted there, and the result is downloaded next to it. Every
-conversion uses your account's credits, the same as on the website; see
-[pricing](https://converter.studio/pricing). The image is small for that reason: it holds the
-command and Node.js, no FFmpeg, ImageMagick or LibreOffice.
+To convert on your own computer, without uploading anything and without a network, use
+[Converter Studio for desktop](https://converter.studio/download) instead: the app converts
+locally, and so does the `converter-studio` command it installs.
+
+With this image you can convert iPhone photos (HEIC), camera RAW photos, videos, audio,
+documents, spreadsheets, presentations, e-books, subtitles, fonts, data files and archives (67
+formats) from a terminal, a script, a CI job or a server, with nothing to install but Docker or
+Podman. The image is small because it holds only the command and Node.js: no FFmpeg, ImageMagick
+or LibreOffice.
 
 ```console
 $ export CONVERTER_STUDIO_API_KEY=cvs_live_...
